@@ -2,6 +2,7 @@ import { BoardControls } from "@/components/board-controls";
 import { LeaderboardTable } from "@/components/leaderboard-table";
 import { MyStatsCard } from "@/components/my-stats-card";
 import { JoinCard } from "@/components/join-card";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getBoard, getLastSync, getMyStats, getUserCount } from "@/lib/db";
 import { formatCount } from "@/lib/format";
@@ -79,6 +80,8 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
           </p>
         </section>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }
