@@ -35,7 +35,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
 
       <main className="flex flex-1 flex-col gap-6 pb-16 pt-8">
         <section className="flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-balance">Who shipped the most PRs in {year}?</h1>
+          <h1 className="text-2xl font-medium tracking-tight text-balance">Who shipped the most PRs in {year}?</h1>
           <p className="text-sm text-muted-foreground">
             Merged pull requests in public repos.{" "}
             {count > 0 && `${formatCount(count)} ${count === 1 ? "developer" : "developers"} on the board.`}
