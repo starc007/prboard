@@ -12,7 +12,15 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://prboard.saura3h.xyz"),
   title: "prboard",
   description,
-  icons: { icon: "/favicon.svg", apple: "/logo.png" },
+  // .ico for Safari, bots and the default /favicon.ico request; SVG stays sharp where supported.
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: "/logo.png",
+  },
   openGraph: {
     type: "website",
     url: "/",
