@@ -1,8 +1,24 @@
 # prboard
 
-A leaderboard of merged GitHub pull requests. People connect GitHub, and the board ranks them by PRs merged this year, either all PRs or only PRs merged in repos they don't own. Public repos count by default; private repos are opt-in.
+Who shipped the most PRs this year? Connect GitHub, see your rank, and share your year.
 
-Built with [vinext](https://github.com/cloudflare/vinext) (Next.js App Router on Vite), Cloudflare Workers and D1, and beUI components.
+**Live: [prboard.saura3h.xyz](https://prboard.saura3h.xyz)**
+
+![prboard](public/og.png)
+
+## Features
+
+- **Leaderboard** of merged pull requests for the current year, ranked by all PRs or by PRs merged in repos you don't own (harder to game).
+- **Public by default, private opt-in.** Connect with public data only, or choose to include private repos. The default board ranks everyone on public PRs, so it stays fair.
+- **Your year:** rank, totals and a monthly chart split into your own repos and others'.
+- **Share card:** download a 1200×630 image of your year or post it on X.
+- **Built for volume:** the top 1,000 developers in a virtualized list, with gold, silver and bronze for the top 3 and a "Find me" jump to your row.
+- **Light and dark** themes.
+- **Private by design:** only counts are stored, never repo names or code. GitHub tokens are encrypted at rest.
+
+## Stack
+
+[vinext](https://github.com/cloudflare/vinext) (Next.js App Router on Vite), Cloudflare Workers and D1, Tailwind CSS and [beUI](https://beui.dev) components.
 
 ## How it works
 
