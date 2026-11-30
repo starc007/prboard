@@ -6,6 +6,10 @@ export default defineConfig({
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-11-30",
     compatibilityFlags: ["nodejs_compat"],
+    // Hosting lives here, not in the dashboard, so deploys never conflict with remote settings.
+    domains: ["prboard.saura3h.xyz"],
+    workersDev: true,
+    previewUrls: true,
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",

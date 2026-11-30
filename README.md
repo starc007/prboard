@@ -30,18 +30,19 @@ bun run dev --port 5179
 
 ## Deploy
 
-Make a second OAuth App for production with the callback `https://<your-domain>/api/auth/callback`. Then:
+Live at https://prboard.saura3h.xyz (also https://prboard.saurabh10102.workers.dev).
 
-```bash
-bun run deploy
-npx cf workers secrets update GITHUB_CLIENT_ID --worker prboard --text <id>
-npx cf workers secrets update GITHUB_CLIENT_SECRET --worker prboard --text <secret>
-npx cf workers secrets update TOKEN_KEY --worker prboard --text "$(openssl rand -base64 32)"
-```
+Cloudflare Workers Builds deploys every push to `main` from this repo:
 
-Changing `TOKEN_KEY` later signs everyone out of syncing: their stored tokens stop decrypting and the app asks them to reconnect.
+- Build command: empty
+- Deploy command: `bun run deploy`
+- Preview command: `bunx vinext-cloudflare previews deploy`
 
-The D1 database is created on first deploy.
+Hosting (custom domain, workers.dev, preview URLs) is set in `cloudflare.config.ts`. Keep it there: settings changed in the dashboard make the next deploy stop with a config conflict.
+
+The production GitHub OAuth App has callbacks for both hosts (`/api/auth/callback`). Its secrets are set on the Worker under Settings > Variables and secrets: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `TOKEN_KEY` (`openssl rand -base64 32`). Changing `TOKEN_KEY` later signs everyone out of syncing: their stored tokens stop decrypting and the app asks them to reconnect.
+
+The D1 database was created on the first deploy.
 
 ## Scripts
 
