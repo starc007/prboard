@@ -1,4 +1,5 @@
--- Applied by lib/schema.ts on first query. Keep every statement idempotent.
+-- Applied by lib/schema.ts on first query. Idempotent because databases made
+-- before the _migrations table existed already have these tables.
 
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY,           -- GitHub user id

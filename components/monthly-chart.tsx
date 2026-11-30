@@ -2,9 +2,9 @@
 
 import { BarChart, BarChartLegend, BarChartPlot, BarChartTooltip } from "@/components/charts/bar-chart";
 import { MONTHS, formatCount } from "@/lib/format";
-import type { MonthStat } from "@/lib/db";
+import type { Counts } from "@/lib/db";
 
-export function MonthlyChart({ months }: { months: MonthStat[] }) {
+export function MonthlyChart({ months }: { months: Counts[] }) {
   const series = [
     { id: "external", name: "Others' repos", color: "var(--series-external)", values: months.map((m) => m.external) },
     { id: "own", name: "Own repos", color: "var(--series-own)", values: months.map((m) => m.total - m.external) },

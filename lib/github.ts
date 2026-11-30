@@ -51,16 +51,19 @@ function monthRange(year: number, month: number) {
 }
 
 /**
- * Counts merged PRs per month for one year, split into all repos and repos the
- * user does not own. Uses GraphQL search aliases: 24 searches cost 1 point.
+ * Counts merged PRs per month for one year: all repos, repos the user does not
+ * own, and the public share of each (private = all - public). Uses GraphQL
+ * search aliases: 48 searches cost 1 point.
  */
 async function fetchYear(token: string, login: string, year: number): Promise<YearStat> {
   const base = `author:${login} is:pr is:merged`;
+  const kinds = { t: "", e: ` -user:${login}`, p: " is:public", q: ` -user:${login} is:public` };
   const fields: string[] = [];
   for (let m = 0; m < 12; m++) {
     const range = monthRange(year, m);
-    fields.push(`t${m}: search(query: "${base} merged:${range}", type: ISSUE, first: 1) { issueCount }`);
-    fields.push(`e${m}: search(query: "${base} -user:${login} merged:${range}", type: ISSUE, first: 1) { issueCount }`);
+    for (const [key, extra] of Object.entries(kinds)) {
+      fields.push(`${key}${m}: search(query: "${base}${extra} merged:${range}", type: ISSUE, first: 1) { issueCount }`);
+    }
   }
 
   const res = await fetch("https://api.github.com/graphql", {
@@ -75,14 +78,20 @@ async function fetchYear(token: string, login: string, year: number): Promise<Ye
   };
   if (!json.data) throw new GitHubError(502, json.errors?.[0]?.message ?? "GitHub search failed");
 
+  const count = (key: string) => json.data![key].issueCount;
   const months: MonthStat[] = Array.from({ length: 12 }, (_, m) => ({
-    total: json.data![`t${m}`].issueCount,
-    external: json.data![`e${m}`].issueCount,
+    total: count(`t${m}`),
+    external: count(`e${m}`),
+    publicTotal: count(`p${m}`),
+    publicExternal: count(`q${m}`),
   }));
+  const sum = (k: keyof MonthStat) => months.reduce((s, m) => s + m[k], 0);
   return {
     year,
-    total: months.reduce((s, m) => s + m.total, 0),
-    external: months.reduce((s, m) => s + m.external, 0),
+    total: sum("total"),
+    external: sum("external"),
+    publicTotal: sum("publicTotal"),
+    publicExternal: sum("publicExternal"),
     months,
   };
 }

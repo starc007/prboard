@@ -2,31 +2,53 @@ import { encryptToken } from "@/lib/crypto";
 import type { GitHubUser } from "@/lib/github";
 import { getDB } from "@/lib/schema";
 
-export type MonthStat = { total: number; external: number };
-export type YearStat = { year: number; total: number; external: number; months: MonthStat[] };
+/** Raw counts from GitHub. Private = total - public. */
+export type MonthStat = { total: number; external: number; publicTotal: number; publicExternal: number };
+export type YearStat = {
+  year: number;
+  total: number;
+  external: number;
+  publicTotal: number;
+  publicExternal: number;
+  months: MonthStat[];
+};
+
 export type SortKey = "total" | "external";
+export type Visibility = "all" | "public" | "private";
+
+/** Counts for one visibility filter. */
+export type Counts = { total: number; external: number };
 
 /** `access_token` is encrypted; read it with decryptToken. */
 export type User = { id: number; login: string; name: string | null; avatar_url: string; access_token: string };
 
-export type BoardRow = {
+export type BoardRow = Counts & {
   id: number;
   login: string;
   name: string | null;
   avatar_url: string;
-  total: number;
-  external: number;
   rank: number;
 };
 
-export type MyStats = {
+export type MyStats = Counts & {
   year: number;
-  total: number;
-  external: number;
-  months: MonthStat[];
+  months: Counts[];
   updatedAt: number;
   rank: number;
 };
+
+/** SQL for each count under a visibility filter. Fixed strings, never user input. */
+const COLUMNS: Record<Visibility, Record<SortKey, string>> = {
+  all: { total: "s.total", external: "s.external" },
+  public: { total: "s.public_total", external: "s.public_external" },
+  private: { total: "(s.total - s.public_total)", external: "(s.external - s.public_external)" },
+};
+
+export function pickCounts(m: MonthStat, visibility: Visibility): Counts {
+  if (visibility === "public") return { total: m.publicTotal, external: m.publicExternal };
+  if (visibility === "private") return { total: m.total - m.publicTotal, external: m.external - m.publicExternal };
+  return { total: m.total, external: m.external };
+}
 
 export async function upsertUser(gh: GitHubUser, token: string) {
   const db = await getDB();
@@ -44,24 +66,29 @@ export async function saveStats(userId: number, stats: YearStat[]) {
   const db = await getDB();
   const now = Date.now();
   const stmt = db.prepare(
-    `INSERT INTO stats (user_id, year, total, external, months, updated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-     ON CONFLICT(user_id, year) DO UPDATE SET total = ?3, external = ?4, months = ?5, updated_at = ?6`,
+    `INSERT INTO stats (user_id, year, total, external, public_total, public_external, months, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+     ON CONFLICT(user_id, year) DO UPDATE SET
+       total = ?3, external = ?4, public_total = ?5, public_external = ?6, months = ?7, updated_at = ?8`,
   );
-  await db.batch(stats.map((s) => stmt.bind(userId, s.year, s.total, s.external, JSON.stringify(s.months), now)));
+  await db.batch(
+    stats.map((s) =>
+      stmt.bind(userId, s.year, s.total, s.external, s.publicTotal, s.publicExternal, JSON.stringify(s.months), now),
+    ),
+  );
 }
 
 /** Top 100 for a year. Ties share a rank (1, 2, 2, 4). */
-export async function getBoard(year: number, sort: SortKey): Promise<BoardRow[]> {
+export async function getBoard(year: number, sort: SortKey, visibility: Visibility): Promise<BoardRow[]> {
   const db = await getDB();
-  const col = sort === "external" ? "external" : "total";
-  const other = col === "total" ? "external" : "total";
+  const cols = COLUMNS[visibility];
+  const other: SortKey = sort === "total" ? "external" : "total";
   const { results } = await db
     .prepare(
-      `SELECT u.id, u.login, u.name, u.avatar_url, s.total, s.external
+      `SELECT u.id, u.login, u.name, u.avatar_url, ${cols.total} AS total, ${cols.external} AS external
        FROM stats s JOIN users u ON u.id = s.user_id
        WHERE s.year = ?1
-       ORDER BY s.${col} DESC, s.${other} DESC, u.login ASC
+       ORDER BY ${cols[sort]} DESC, ${cols[other]} DESC, u.login ASC
        LIMIT 100`,
     )
     .bind(year)
@@ -69,28 +96,42 @@ export async function getBoard(year: number, sort: SortKey): Promise<BoardRow[]>
 
   let rank = 0;
   return results.map((row, i) => {
-    if (i === 0 || row[col] !== results[i - 1][col]) rank = i + 1;
+    if (i === 0 || row[sort] !== results[i - 1][sort]) rank = i + 1;
     return { ...row, rank };
   });
 }
 
-export async function getMyStats(userId: number, year: number, sort: SortKey): Promise<MyStats | null> {
+export async function getMyStats(
+  userId: number,
+  year: number,
+  sort: SortKey,
+  visibility: Visibility,
+): Promise<MyStats | null> {
   const db = await getDB();
-  const col = sort === "external" ? "external" : "total";
+  const col = COLUMNS[visibility][sort];
   const row = await db
     .prepare(
-      `SELECT s.year, s.total, s.external, s.months, s.updated_at,
-         (SELECT COUNT(*) + 1 FROM stats o WHERE o.year = s.year AND o.${col} > s.${col}) AS rank
+      `SELECT s.months, s.updated_at,
+         (SELECT COUNT(*) + 1 FROM stats s2 WHERE s2.year = s.year AND ${col.replaceAll("s.", "s2.")} > ${col}) AS rank
        FROM stats s WHERE s.user_id = ?1 AND s.year = ?2`,
     )
     .bind(userId, year)
-    .first<{ year: number; total: number; external: number; months: string; updated_at: number; rank: number }>();
+    .first<{ months: string; updated_at: number; rank: number }>();
   if (!row) return null;
+
+  const raw: Partial<MonthStat>[] = JSON.parse(row.months);
+  // Rows saved before the public split have no public counts yet; treat them as 0 until the next sync.
+  const months = raw.map((m) =>
+    pickCounts(
+      { total: m.total ?? 0, external: m.external ?? 0, publicTotal: m.publicTotal ?? 0, publicExternal: m.publicExternal ?? 0 },
+      visibility,
+    ),
+  );
   return {
-    year: row.year,
-    total: row.total,
-    external: row.external,
-    months: JSON.parse(row.months),
+    year,
+    total: months.reduce((s, m) => s + m.total, 0),
+    external: months.reduce((s, m) => s + m.external, 0),
+    months,
     updatedAt: row.updated_at,
     rank: row.rank,
   };

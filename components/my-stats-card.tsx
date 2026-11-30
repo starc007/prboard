@@ -9,7 +9,7 @@ import { Button } from "@/components/motion/button/base";
 import { Card } from "@/components/motion/card";
 import { Tooltip } from "@/components/motion/tooltip";
 import { SignInButton } from "@/components/sign-in-button";
-import type { MyStats, SortKey } from "@/lib/db";
+import type { MyStats, SortKey, Visibility } from "@/lib/db";
 import { formatCount, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -17,9 +17,11 @@ import { cn } from "@/lib/utils";
 const STALE_MS = 6 * 60 * 60 * 1000;
 
 type Status = "idle" | "syncing" | "error" | "signed-out";
-type Props = { stats: MyStats | null; year: number; sort: SortKey; lastSync: number | null };
+type Props = { stats: MyStats | null; year: number; sort: SortKey; visibility: Visibility; lastSync: number | null };
 
-export function MyStatsCard({ stats, year, sort, lastSync }: Props) {
+const VISIBILITY_LABEL: Record<Visibility, string> = { all: "", public: "public repos", private: "private repos" };
+
+export function MyStatsCard({ stats, year, sort, visibility, lastSync }: Props) {
   const router = useRouter();
   const [status, setStatus] = useState<Status>("idle");
   const started = useRef(false);
@@ -80,7 +82,10 @@ export function MyStatsCard({ stats, year, sort, lastSync }: Props) {
   return (
     <Card size="compact" className="gap-4 px-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-medium">Your {year}</h2>
+        <h2 className="text-sm font-medium">
+          Your {year}
+          {visibility !== "all" && <span className="text-muted-foreground"> in {VISIBILITY_LABEL[visibility]}</span>}
+        </h2>
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <span aria-live="polite" suppressHydrationWarning>
             {syncing ? "Updating" : status === "error" ? "Update failed" : `Updated ${timeAgo(stats.updatedAt)}`}

@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getBoard, getLastSync, getMyStats, getUserCount } from "@/lib/db";
 import { formatCount } from "@/lib/format";
 import { getCurrentUser } from "@/lib/session";
-import { currentYear, parseSort } from "@/lib/years";
+import { currentYear, parseSort, parseVisibility } from "@/lib/params";
 
 const ERRORS: Record<string, string> = {
   state: "Sign in expired or was started in another tab. Try again.",
@@ -19,13 +19,14 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   const params = await searchParams;
   const year = currentYear();
   const sort = parseSort(params.sort);
+  const visibility = parseVisibility(params.repos);
   const error = typeof params.error === "string" ? ERRORS[params.error] : undefined;
 
   const user = await getCurrentUser();
   const [rows, count, myStats, lastSync] = await Promise.all([
-    getBoard(year, sort),
+    getBoard(year, sort, visibility),
     getUserCount(year),
-    user ? getMyStats(user.id, year, sort) : null,
+    user ? getMyStats(user.id, year, sort, visibility) : null,
     user ? getLastSync(user.id) : null,
   ]);
 
@@ -53,10 +54,12 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
           </p>
         )}
 
-        {user && <MyStatsCard stats={myStats} year={year} sort={sort} lastSync={lastSync} />}
+        {user && (
+          <MyStatsCard stats={myStats} year={year} sort={sort} visibility={visibility} lastSync={lastSync} />
+        )}
 
         <section className="flex flex-col gap-3" aria-label="Leaderboard">
-          <BoardControls sort={sort} />
+          <BoardControls sort={sort} visibility={visibility} />
           <LeaderboardTable rows={rows} sort={sort} meId={user?.id ?? null} />
         </section>
       </main>

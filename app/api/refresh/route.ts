@@ -3,7 +3,7 @@ import { decryptToken } from "@/lib/crypto";
 import { getLastSync, saveStats } from "@/lib/db";
 import { GitHubError, fetchStats } from "@/lib/github";
 import { getCurrentUser } from "@/lib/session";
-import { currentYear } from "@/lib/years";
+import { currentYear } from "@/lib/params";
 
 /** Minimum time between syncs for one user. */
 const COOLDOWN_MS = 5 * 60 * 1000;

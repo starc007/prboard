@@ -1,0 +1,17 @@
+import type { SortKey, Visibility } from "@/lib/db";
+
+/** The year the board counts. A function: Workers freeze the clock at module load. */
+export function currentYear() {
+  return new Date().getUTCFullYear();
+}
+
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+
+export function parseSort(value: string | string[] | undefined): SortKey {
+  return first(value) === "external" ? "external" : "total";
+}
+
+export function parseVisibility(value: string | string[] | undefined): Visibility {
+  const v = first(value);
+  return v === "public" || v === "private" ? v : "all";
+}
