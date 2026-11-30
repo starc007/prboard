@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getBoard, getLastSync, getMyStats, getUserCount } from "@/lib/db";
 import { formatCount } from "@/lib/format";
 import { getCurrentUser } from "@/lib/session";
-import { getYears, parseSort, parseYear } from "@/lib/years";
+import { currentYear, parseSort } from "@/lib/years";
 
 const ERRORS: Record<string, string> = {
   state: "Sign in expired or was started in another tab. Try again.",
@@ -17,7 +17,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function Home({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const year = parseYear(params.year);
+  const year = currentYear();
   const sort = parseSort(params.sort);
   const error = typeof params.error === "string" ? ERRORS[params.error] : undefined;
 
@@ -56,13 +56,13 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
         {user && <MyStatsCard stats={myStats} year={year} sort={sort} lastSync={lastSync} />}
 
         <section className="flex flex-col gap-3" aria-label="Leaderboard">
-          <BoardControls years={getYears()} year={year} sort={sort} />
+          <BoardControls sort={sort} />
           <LeaderboardTable rows={rows} sort={sort} meId={user?.id ?? null} />
         </section>
       </main>
 
       <footer className="pb-8 text-xs text-muted-foreground">
-        Counts public PRs merged each year. Yours update when you visit.
+        Counts public PRs merged in {year}. Yours update when you visit.
       </footer>
     </div>
   );

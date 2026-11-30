@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getLastSync, saveStats } from "@/lib/db";
 import { GitHubError, fetchStats } from "@/lib/github";
 import { getCurrentUser } from "@/lib/session";
-import { getYears } from "@/lib/years";
+import { currentYear } from "@/lib/years";
 
 /** Minimum time between syncs for one user. */
 const COOLDOWN_MS = 5 * 60 * 1000;
@@ -17,7 +17,7 @@ export async function POST() {
   }
 
   try {
-    const stats = await fetchStats(user.access_token, user.login, getYears());
+    const stats = await fetchStats(user.access_token, user.login, [currentYear()]);
     await saveStats(user.id, stats);
     return NextResponse.json({ ok: true, updatedAt: Date.now() });
   } catch (err) {

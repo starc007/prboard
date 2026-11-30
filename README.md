@@ -7,9 +7,9 @@ Built with [vinext](https://github.com/cloudflare/vinext) (Next.js App Router on
 ## How it works
 
 - **Login:** GitHub OAuth with no scopes, so the token can only read public data. Sessions are random cookies. Only their SHA-256 hash is stored.
-- **Counts:** one GitHub GraphQL request per year runs 24 searches (12 months x all/others' repos) and costs 1 rate-limit point. It takes about 10s, so the page triggers it after login instead of blocking the redirect.
+- **Counts:** one GitHub GraphQL request runs 24 searches (12 months x all/others' repos) and costs 1 rate-limit point. It takes about 10s, so the page triggers it after login instead of blocking the redirect.
 - **Refresh:** your counts resync when you open the page and they are older than 6 hours, or when you press refresh (5 minute cooldown).
-- **Years:** the current year and the one before.
+- **Year:** the current year only.
 - **Database:** `migrations/0001_init.sql` is idempotent and runs on the first query in each isolate (`lib/schema.ts`). No migration step is needed.
 
 ## Setup
