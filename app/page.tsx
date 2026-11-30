@@ -1,68 +1,69 @@
-const links = [
-  {
-    href: "https://github.com/cloudflare/vinext",
-    label: "vinext",
-  },
-  {
-    href: "https://developers.cloudflare.com/workers/",
-    label: "Workers",
-  },
-];
+import { BoardControls } from "@/components/board-controls";
+import { LeaderboardTable } from "@/components/leaderboard-table";
+import { MyStatsCard } from "@/components/my-stats-card";
+import { SignInButton } from "@/components/sign-in-button";
+import { SiteHeader } from "@/components/site-header";
+import { getBoard, getLastSync, getMyStats, getUserCount } from "@/lib/db";
+import { formatCount } from "@/lib/format";
+import { getCurrentUser } from "@/lib/session";
+import { getYears, parseSort, parseYear } from "@/lib/years";
 
-export default function Home() {
+const ERRORS: Record<string, string> = {
+  state: "Sign in expired or was started in another tab. Try again.",
+  github: "GitHub sign in failed. Try again.",
+};
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function Home({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
+  const year = parseYear(params.year);
+  const sort = parseSort(params.sort);
+  const error = typeof params.error === "string" ? ERRORS[params.error] : undefined;
+
+  const user = await getCurrentUser();
+  const [rows, count, myStats, lastSync] = await Promise.all([
+    getBoard(year, sort),
+    getUserCount(year),
+    user ? getMyStats(user.id, year, sort) : null,
+    user ? getLastSync(user.id) : null,
+  ]);
+
   return (
-    <main className="min-h-screen bg-slate-50 px-6 py-10 text-slate-950">
-      <section className="mx-auto flex max-w-4xl flex-col gap-8">
-        <div className="flex flex-col gap-4">
-          <p className="text-sm font-semibold uppercase tracking-wide text-orange-600">
-            vinext + Cloudflare Workers
-          </p>
-          <h1 className="max-w-2xl text-4xl font-semibold leading-tight sm:text-5xl">
-            Build Next.js-style apps with Vite and deploy them to the edge.
-          </h1>
-          <p className="max-w-2xl text-lg leading-8 text-slate-700">
-            This App Router project is wired for vinext, Tailwind CSS, and Cloudflare Workers.
-          </p>
-        </div>
+    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-4">
+      <SiteHeader user={user} />
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-lg border border-slate-200 bg-white p-5">
-            <h2 className="font-semibold">Develop</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Run the vinext dev server locally.</p>
-            <code className="mt-4 block rounded bg-slate-100 px-3 py-2 text-sm">pnpm run dev</code>
-          </div>
-          <div className="rounded-lg border border-slate-200 bg-white p-5">
-            <h2 className="font-semibold">Build</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Create Worker-ready production output.</p>
-            <code className="mt-4 block rounded bg-slate-100 px-3 py-2 text-sm">pnpm run build</code>
-          </div>
-          <div className="rounded-lg border border-slate-200 bg-white p-5">
-            <h2 className="font-semibold">Deploy</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Ship the generated Worker with cf.</p>
-            <code className="mt-4 block rounded bg-slate-100 px-3 py-2 text-sm">pnpm run deploy</code>
-          </div>
-        </div>
+      <main className="flex flex-1 flex-col gap-6 pb-16 pt-8">
+        <section className="flex flex-col gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight text-balance">Who shipped the most PRs in {year}?</h1>
+          <p className="text-sm text-muted-foreground">
+            Merged pull requests in public repos.{" "}
+            {count > 0 && `${formatCount(count)} ${count === 1 ? "developer" : "developers"} on the board.`}
+          </p>
+          {!user && (
+            <div className="pt-2">
+              <SignInButton size="md" label="Connect GitHub to join" />
+            </div>
+          )}
+        </section>
 
-        <nav className="flex flex-wrap gap-3">
-          {links.map((link) => (
-            <a
-              className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100"
-              href={link.href}
-              key={link.href}
-              rel="noreferrer"
-              target="_blank"
-            >
-              {link.label}
-            </a>
-          ))}
-          <a
-            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-100"
-            href="/api/hello"
-          >
-            API route
-          </a>
-        </nav>
-      </section>
-    </main>
+        {error && (
+          <p role="alert" className="rounded-2xl border border-destructive/30 px-4 py-3 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+
+        {user && <MyStatsCard stats={myStats} year={year} sort={sort} lastSync={lastSync} />}
+
+        <section className="flex flex-col gap-3" aria-label="Leaderboard">
+          <BoardControls years={getYears()} year={year} sort={sort} />
+          <LeaderboardTable rows={rows} sort={sort} meId={user?.id ?? null} />
+        </section>
+      </main>
+
+      <footer className="pb-8 text-xs text-muted-foreground">
+        Counts public PRs merged each year. Yours update when you visit.
+      </footer>
+    </div>
   );
 }
