@@ -61,6 +61,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
               lastSync={lastSync}
               boardSize={boardSize}
               includePrivate={includePrivate}
+              profile={{ login: user.login, name: user.name, avatarUrl: user.avatar_url }}
             />
           ) : (
             <JoinCard />

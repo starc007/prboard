@@ -9,6 +9,7 @@ import { AnimatedNumber } from "@/components/motion/animated-number";
 import { Button, ButtonLink } from "@/components/motion/button/base";
 import { Frame } from "@/components/frame";
 import { Tooltip } from "@/components/motion/tooltip";
+import { ShareDialog } from "@/components/share-dialog";
 import { SignInButton } from "@/components/sign-in-button";
 import type { MyStats, SortKey, Visibility } from "@/lib/db";
 import { formatCount, timeAgo } from "@/lib/format";
@@ -29,11 +30,22 @@ type Props = {
   boardSize: number;
   /** The user opted in to counting private repos. */
   includePrivate: boolean;
+  /** For the share card. */
+  profile: { login: string; name: string | null; avatarUrl: string };
 };
 
 const VISIBILITY_LABEL: Record<Visibility, string> = { all: "All", public: "Public", private: "Private" };
 
-export function MyStatsCard({ stats, year, sort, visibility, lastSync, boardSize, includePrivate }: Props) {
+export function MyStatsCard({
+  stats,
+  year,
+  sort,
+  visibility,
+  lastSync,
+  boardSize,
+  includePrivate,
+  profile,
+}: Props) {
   const router = useRouter();
   const [status, setStatus] = useState<Status>("idle");
   const started = useRef(false);
@@ -144,12 +156,32 @@ export function MyStatsCard({ stats, year, sort, visibility, lastSync, boardSize
               <span className="text-3xl font-medium tracking-tight tabular-nums">#{formatCount(stats.rank)}</span>
               {boardSize > 0 && <span className="text-sm text-muted-foreground">of {formatCount(boardSize)}</span>}
             </div>
-            {stats.rank <= BOARD_LIMIT && (
-              <Button size="sm" variant="outline" onClick={() => window.dispatchEvent(new Event(JUMP_TO_ME_EVENT))}>
-                <Crosshair className="size-3.5" aria-hidden="true" />
-                Find me
-              </Button>
-            )}
+            <div className="flex items-center gap-1.5">
+              {stats.rank <= BOARD_LIMIT && (
+                <Tooltip content="Find me on the board">
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    aria-label="Find me on the board"
+                    onClick={() => window.dispatchEvent(new Event(JUMP_TO_ME_EVENT))}
+                  >
+                    <Crosshair className="size-3.5" aria-hidden="true" />
+                  </Button>
+                </Tooltip>
+              )}
+              <ShareDialog
+                data={{
+                  ...profile,
+                  year,
+                  scopeLabel: `${VISIBILITY_LABEL[visibility]} PRs`,
+                  total: stats.total,
+                  external: stats.external,
+                  rank: stats.rank,
+                  boardSize,
+                  months: stats.months,
+                }}
+              />
+            </div>
           </div>
 
           <dl className="grid grid-cols-2 gap-3 border-t border-border pt-3">
