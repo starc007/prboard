@@ -1,7 +1,7 @@
 import { BoardControls } from "@/components/board-controls";
 import { LeaderboardTable } from "@/components/leaderboard-table";
 import { MyStatsCard } from "@/components/my-stats-card";
-import { SignInButton } from "@/components/sign-in-button";
+import { JoinCard } from "@/components/join-card";
 import { SiteHeader } from "@/components/site-header";
 import { getBoard, getLastSync, getMyStats, getUserCount } from "@/lib/db";
 import { formatCount } from "@/lib/format";
@@ -31,43 +31,47 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   ]);
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-4">
+    <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-4">
       <SiteHeader user={user} />
 
-      <main className="flex flex-1 flex-col gap-6 pb-16 pt-8">
-        <section className="flex flex-col gap-2">
-          <h1 className="text-2xl font-medium tracking-tight text-balance">Who shipped the most PRs in {year}?</h1>
+      {/* Phones: intro, your card, board. Desktop: board on the left, your card sticky on the right. */}
+      <main className="grid flex-1 grid-cols-1 content-start gap-5 pb-12 pt-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr] lg:gap-x-8">
+        <section className="flex flex-col gap-1 lg:col-start-1">
+          <h1 className="text-xl font-medium tracking-tight text-balance">Who shipped the most PRs in {year}?</h1>
           <p className="text-sm text-muted-foreground">
-            Merged pull requests in public and private repos.{" "}
+            Merged pull requests, public and private.{" "}
             {count > 0 && `${formatCount(count)} ${count === 1 ? "developer" : "developers"} on the board.`}
           </p>
-          {!user && (
-            <div className="pt-2">
-              <SignInButton size="md" label="Connect GitHub to join" />
-            </div>
+          {error && (
+            <p role="alert" className="mt-2 rounded-2xl border border-destructive/30 px-4 py-2.5 text-sm text-destructive">
+              {error}
+            </p>
           )}
         </section>
 
-        {error && (
-          <p role="alert" className="rounded-2xl border border-destructive/30 px-4 py-3 text-sm text-destructive">
-            {error}
-          </p>
-        )}
+        <aside className="lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+          {user ? (
+            <MyStatsCard
+              stats={myStats}
+              year={year}
+              sort={sort}
+              visibility={visibility}
+              lastSync={lastSync}
+              boardSize={count}
+            />
+          ) : (
+            <JoinCard />
+          )}
+        </aside>
 
-        {user && (
-          <MyStatsCard stats={myStats} year={year} sort={sort} visibility={visibility} lastSync={lastSync} />
-        )}
-
-        <section className="flex flex-col gap-3" aria-label="Leaderboard">
+        <section className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:self-start" aria-label="Leaderboard">
           <BoardControls sort={sort} visibility={visibility} />
           <LeaderboardTable rows={rows} sort={sort} meId={user?.id ?? null} />
+          <p className="text-xs text-muted-foreground">
+            Only counts are stored, never repo names or code. Yours update when you visit.
+          </p>
         </section>
       </main>
-
-      <footer className="pb-8 text-xs text-muted-foreground">
-        Counts PRs merged in {year}, public and private. Only counts are stored, never repo names or code.
-        Yours update when you visit.
-      </footer>
     </div>
   );
 }

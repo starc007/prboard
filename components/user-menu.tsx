@@ -2,6 +2,7 @@
 
 import { ChevronDown, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { Avatar } from "@/components/avatar";
 import { GitHubIcon } from "@/components/github-icon";
 import {
   DropdownMenu,
@@ -30,7 +31,7 @@ export function UserMenu({ login, name, avatarUrl }: Props) {
           aria-label="Account menu"
           className="group inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card pl-1 pr-2.5 text-sm font-medium outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <img src={avatarUrl} alt="" className="size-6 rounded-full bg-muted" />
+          <Avatar src={avatarUrl} name={name ?? login} className="size-6" />
           <span className="max-w-32 truncate">{login}</span>
           <ChevronDown
             aria-hidden="true"

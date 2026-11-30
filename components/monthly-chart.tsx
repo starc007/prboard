@@ -18,7 +18,7 @@ export function MonthlyChart({ months }: { months: Counts[] }) {
       label="Merged PRs per month"
       formatValue={formatCount}
     >
-      <BarChartPlot height={140} />
+      <BarChartPlot height={112} />
       <BarChartTooltip className="rounded-2xl py-2.5" />
       <BarChartLegend />
     </BarChart>
