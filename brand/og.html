@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- Link preview image (1200x630). Render with: bun run brand -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=block" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: oklch(16% 0.005 150);
+        --fg: oklch(96% 0.004 150);
+        --muted: oklch(24% 0.006 150);
+        --muted-fg: oklch(68% 0.01 150);
+        --card: oklch(19% 0.006 150);
+        --border: oklch(28% 0.006 150);
+        --primary: oklch(72% 0.16 152);
+        --primary-fg: oklch(18% 0.03 152);
+        --gold: oklch(82% 0.14 85);
+        --silver: oklch(80% 0.01 250);
+        --bronze: oklch(72% 0.11 55);
+      }
+      * { box-sizing: border-box; margin: 0; }
+      html, body { width: 1200px; height: 630px; overflow: hidden; }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font-family: Inter, system-ui, sans-serif;
+        padding: 64px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .brand { display: flex; align-items: center; gap: 14px; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+      .chip { width: 48px; height: 48px; border-radius: 999px; background: var(--primary); color: var(--primary-fg); display: grid; place-items: center; }
+      .main { display: flex; align-items: center; justify-content: space-between; gap: 56px; }
+      h1 { font-size: 64px; line-height: 1.05; font-weight: 500; letter-spacing: -0.035em; max-width: 560px; }
+      .sub { margin-top: 20px; font-size: 26px; color: var(--muted-fg); max-width: 520px; line-height: 1.35; }
+      /* Leaderboard mock in the same gray-frame style as the app. */
+      .frame { width: 460px; background: var(--muted); border-radius: 24px; padding: 6px; }
+      .head { display: flex; justify-content: space-between; padding: 12px 18px; font-size: 17px; color: var(--muted-fg); }
+      .inner { background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+      .row { display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 20px; border-bottom: 1px solid var(--border); }
+      .row:last-child { border-bottom: 0; }
+      .rank { width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; font-size: 17px; font-weight: 600; flex-shrink: 0; }
+      .r1 { color: var(--gold); background: color-mix(in oklch, var(--gold) 25%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--gold) 60%, transparent); }
+      .r2 { color: var(--silver); background: color-mix(in oklch, var(--silver) 25%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--silver) 60%, transparent); }
+      .r3 { color: var(--bronze); background: color-mix(in oklch, var(--bronze) 25%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--bronze) 60%, transparent); }
+      .rn { color: var(--muted-fg); }
+      .avatar { width: 32px; height: 32px; border-radius: 999px; background: var(--muted); flex-shrink: 0; }
+      .name { height: 12px; border-radius: 999px; background: var(--border); }
+      .count { margin-left: auto; font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+      .you { background: color-mix(in oklch, var(--primary) 10%, transparent); }
+      .badge { font-size: 14px; font-weight: 500; color: var(--primary); background: color-mix(in oklch, var(--primary) 14%, transparent); padding: 3px 10px; border-radius: 999px; }
+      .foot { display: flex; justify-content: space-between; font-size: 22px; color: var(--muted-fg); }
+      .foot b { color: var(--fg); font-weight: 500; }
+    </style>
+  </head>
+  <body>
+    <div class="brand">
+      <span class="chip">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>
+      </span>
+      prboard
+    </div>
+
+    <div class="main">
+      <div>
+        <h1>Who shipped the most PRs this year?</h1>
+        <p class="sub">Connect GitHub, see your rank, and share your year.</p>
+      </div>
+      <div class="frame">
+        <div class="head"><span>Developer</span><span>Merged PRs</span></div>
+        <div class="inner">
+          <div class="row"><span class="rank r1">1</span><span class="avatar"></span><span class="name" style="width: 150px"></span><span class="count">1,848</span></div>
+          <div class="row"><span class="rank r2">2</span><span class="avatar"></span><span class="name" style="width: 120px"></span><span class="count">1,609</span></div>
+          <div class="row"><span class="rank r3">3</span><span class="avatar"></span><span class="name" style="width: 170px"></span><span class="count">1,599</span></div>
+          <div class="row you"><span class="rank rn">4</span><span class="avatar"></span><span class="badge">You?</span><span class="count">???</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot"><span>Public PRs count by default. Private repos are opt-in.</span><b>prboard.saura3h.xyz</b></div>
+  </body>
+</html>

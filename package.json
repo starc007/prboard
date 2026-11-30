@@ -38,6 +38,7 @@
     "start": "vite preview",
     "deploy": "vinext-cloudflare deploy",
     "check": "cf workers types && tsc --noEmit",
-    "seed": "bun scripts/seed.ts"
+    "seed": "bun scripts/seed.ts",
+    "brand": "scripts/render-brand.sh"
   }
 }

@@ -5,9 +5,29 @@ import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
+const description = "A leaderboard of merged GitHub pull requests. Connect GitHub and see where you rank this year.";
+
+// Absolute URLs for link previews. og.png and logo.png are rendered from brand/ (bun run brand).
 export const metadata: Metadata = {
+  metadataBase: new URL("https://prboard.saura3h.xyz"),
   title: "prboard",
-  description: "A leaderboard of merged GitHub pull requests. Connect GitHub and see where you rank this year.",
+  description,
+  icons: { icon: "/favicon.svg", apple: "/logo.png" },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "prboard",
+    title: "prboard: who shipped the most PRs this year?",
+    description,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "prboard leaderboard of merged GitHub PRs" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "prboard: who shipped the most PRs this year?",
+    description,
+    creator: "@saurra3h",
+    images: ["/og.png"],
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
