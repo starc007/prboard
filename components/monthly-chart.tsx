@@ -19,7 +19,7 @@ export function MonthlyChart({ months }: { months: MonthStat[] }) {
       formatValue={formatCount}
     >
       <BarChartPlot height={140} />
-      <BarChartTooltip />
+      <BarChartTooltip className="rounded-2xl py-2.5" />
       <BarChartLegend />
     </BarChart>
   );
