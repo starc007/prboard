@@ -16,5 +16,6 @@ export function parseSort(value: string | string[] | undefined): SortKey {
 
 export function parseVisibility(value: string | string[] | undefined): Visibility {
   const v = first(value);
-  return v === "public" || v === "private" ? v : "all";
+  // Public is the default: it's the only view where everyone is measured the same way.
+  return v === "all" || v === "private" ? v : "public";
 }

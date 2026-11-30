@@ -4,6 +4,7 @@ import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { Info } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { Frame } from "@/components/frame";
 import { RankBadge } from "@/components/rank-badge";
 import { Tooltip } from "@/components/motion/tooltip";
 import type { BoardRow, SortKey } from "@/lib/db";
@@ -56,20 +57,28 @@ export function LeaderboardTable({ rows, sort, meId }: Props) {
   }, [meIndex, virtualizer]);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border">
-      <div className={cn(GRID, "h-9 border-b border-border text-xs text-muted-foreground")}>
-        <span className="w-6 text-center">#</span>
-        <span>Developer</span>
-        <span className={cn("text-right", sort === "total" && "font-medium text-foreground")}>All</span>
-        <span className={cn("flex items-center justify-end gap-1", sort === "external" && "font-medium text-foreground")}>
-          Others&apos;
-          <Tooltip content="Merged in repos the developer doesn't own">
-            <button type="button" aria-label="What counts as others' repos" className="rounded-full text-muted-foreground">
-              <Info className="size-3" aria-hidden="true" />
-            </button>
-          </Tooltip>
-        </span>
-      </div>
+    <Frame
+      // Header columns sit in the gray band; 1px extra inset lines them up with rows inside the inner border.
+      headerClassName="p-0 px-px"
+      innerClassName="overflow-hidden"
+      header={
+        <div className={cn(GRID, "h-8 text-xs text-muted-foreground")}>
+          <span className="w-6 text-center">#</span>
+          <span>Developer</span>
+          <span className={cn("text-right", sort === "total" && "font-medium text-foreground")}>All</span>
+          <span
+            className={cn("flex items-center justify-end gap-1", sort === "external" && "font-medium text-foreground")}
+          >
+            Others&apos;
+            <Tooltip content="Merged in repos the developer doesn't own">
+              <button type="button" aria-label="What counts as others' repos" className="rounded-full text-muted-foreground">
+                <Info className="size-3" aria-hidden="true" />
+              </button>
+            </Tooltip>
+          </span>
+        </div>
+      }
+    >
 
       {rows.length === 0 ? (
         <p className="px-4 py-10 text-center text-sm text-muted-foreground">No one on the board yet.</p>
@@ -131,6 +140,6 @@ export function LeaderboardTable({ rows, sort, meId }: Props) {
           })}
         </ol>
       )}
-    </div>
+    </Frame>
   );
 }

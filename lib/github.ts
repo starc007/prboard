@@ -4,26 +4,33 @@ const UA = "prboard";
 
 export type GitHubUser = { id: number; login: string; name: string | null; avatar_url: string };
 
-export function authorizeUrl(clientId: string, redirectUri: string, state: string) {
+/**
+ * Public by default: no scope, so the token can only read public data. With
+ * `withPrivate`, asks for `repo`, the only OAuth scope that lets search see
+ * private PRs. GitHub has no read-only version of it, so tokens are encrypted at
+ * rest (lib/crypto.ts).
+ */
+export function authorizeUrl(clientId: string, redirectUri: string, state: string, withPrivate: boolean) {
   const url = new URL("https://github.com/login/oauth/authorize");
   url.searchParams.set("client_id", clientId);
   url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set("state", state);
-  // `repo` is the only OAuth scope that lets search see private PRs. GitHub has no
-  // read-only version of it, so the token is encrypted at rest (lib/crypto.ts).
-  url.searchParams.set("scope", "repo");
+  url.searchParams.set("scope", withPrivate ? "repo" : "");
   return url.toString();
 }
 
+/** Returns the token and whether it can see private repos. */
 export async function exchangeCode(clientId: string, clientSecret: string, code: string, redirectUri: string) {
   const res = await fetch("https://github.com/login/oauth/access_token", {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json", "User-Agent": UA },
     body: JSON.stringify({ client_id: clientId, client_secret: clientSecret, code, redirect_uri: redirectUri }),
   });
-  const data = (await res.json()) as { access_token?: string; error?: string };
+  const data = (await res.json()) as { access_token?: string; scope?: string; error?: string };
   if (!data.access_token) throw new Error(`GitHub token exchange failed: ${data.error ?? res.status}`);
-  return data.access_token;
+  // GitHub keeps scopes granted earlier, so a public login can still return `repo`.
+  const scopes = (data.scope ?? "").split(/[,\s]+/);
+  return { token: data.access_token, canReadPrivate: scopes.includes("repo") };
 }
 
 export async function fetchUser(token: string): Promise<GitHubUser> {
@@ -96,6 +103,17 @@ async function fetchYear(token: string, login: string, year: number): Promise<Ye
   };
 }
 
-export function fetchStats(token: string, login: string, years: readonly number[]) {
-  return Promise.all(years.map((y) => fetchYear(token, login, y)));
+/** Counts for each year. With `includePrivate` off, private PRs are dropped even if the token could see them. */
+export async function fetchStats(token: string, login: string, years: readonly number[], includePrivate: boolean) {
+  const stats = await Promise.all(years.map((y) => fetchYear(token, login, y)));
+  return includePrivate ? stats : stats.map(publicOnly);
+}
+
+function publicOnly(s: YearStat): YearStat {
+  return {
+    ...s,
+    total: s.publicTotal,
+    external: s.publicExternal,
+    months: s.months.map((m) => ({ ...m, total: m.publicTotal, external: m.publicExternal })),
+  };
 }

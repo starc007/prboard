@@ -1,14 +1,16 @@
 # prboard
 
-A leaderboard of merged GitHub pull requests. People connect GitHub, and the board ranks them by PRs merged this year, either all PRs or only PRs merged in repos they don't own.
+A leaderboard of merged GitHub pull requests. People connect GitHub, and the board ranks them by PRs merged this year, either all PRs or only PRs merged in repos they don't own. Public repos count by default; private repos are opt-in.
 
 Built with [vinext](https://github.com/cloudflare/vinext) (Next.js App Router on Vite), Cloudflare Workers and D1, and beUI components.
 
 ## How it works
 
-- **Login:** GitHub OAuth with the `repo` scope, so private PRs count too. GitHub has no read-only version of that scope, so the app only ever calls search and the token is stored AES-GCM encrypted with `TOKEN_KEY`. Only counts are saved, never repo names or code. Sessions are random cookies. Only their SHA-256 hash is stored.
+- **Login:** GitHub OAuth with no scope by default, so the token can only read public data. Sessions are random cookies. Only their SHA-256 hash is stored.
+- **Private repos are opt-in:** "Include private repos" sends the user through GitHub again with the `repo` scope (`/api/auth/github?private=1`). GitHub has no read-only version of that scope, so the app only ever calls search and every token is stored AES-GCM encrypted with `TOKEN_KEY`. The choice lives in `users.include_private`. Turning it off (`DELETE /api/private`) drops the private counts at once. GitHub keeps the granted scope until the user revokes the app in their GitHub settings, so turning it off stops counting rather than removing access.
+- **Fair ranking:** the board defaults to **Public**, where everyone is measured the same way. **All** and **Private** only rank developers who opted in.
 - **Org repos:** if an org restricts OAuth app access, its private PRs don't count until an org owner approves prboard.
-- **Counts:** one GitHub GraphQL request runs 48 searches (12 months x all/others' repos x all/public) and costs 1 rate-limit point. Private = all - public. The board filters by All, Public or Private repos. It takes about 10s, so the page triggers it after login instead of blocking the redirect.
+- **Counts:** one GitHub GraphQL request runs 48 searches (12 months x all/others' repos x all/public) and costs 1 rate-limit point. Private = all - public. It takes about 10s, so the page triggers it after login instead of blocking the redirect. Only counts are saved, never repo names or code.
 - **Refresh:** your counts resync when you open the page and they are older than 6 hours, or when you press refresh (5 minute cooldown).
 - **Year:** the current year only.
 - **Database:** `lib/schema.ts` applies each file in `migrations/` once, in name order, on the first query in each isolate, and records it in `_migrations`. Add a schema change as a new numbered `.sql` file. No manual migration step is needed.

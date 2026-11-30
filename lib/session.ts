@@ -4,6 +4,8 @@ import { getDB } from "@/lib/schema";
 
 export const SESSION_COOKIE = "prb_session";
 export const STATE_COOKIE = "prb_oauth_state";
+/** Set while a login that asked for private repo access is in flight. */
+export const PRIVATE_COOKIE = "prb_oauth_private";
 const SESSION_DAYS = 30;
 
 const toHex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -39,7 +41,7 @@ export async function getCurrentUser(): Promise<User | null> {
   const db = await getDB();
   const user = await db
     .prepare(
-      `SELECT u.id, u.login, u.name, u.avatar_url, u.access_token
+      `SELECT u.id, u.login, u.name, u.avatar_url, u.access_token, u.include_private
        FROM sessions s JOIN users u ON u.id = s.user_id
        WHERE s.id = ?1 AND s.expires_at > ?2`,
     )

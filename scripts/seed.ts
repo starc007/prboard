@@ -58,11 +58,16 @@ async function main() {
     const last = LAST[Math.floor(rand() * LAST.length)];
     const login = `${first}-${last}-${i}`.toLowerCase();
     const name = rand() < 0.2 ? null : `${first} ${last}`;
-    users.push(`(${-i}, ${q(login)}, ${q(name)}, ${q(`https://github.com/identicons/${login}.png`)}, 'seed', ${now})`);
+    // About 40% opt in to private repos, like the real choice at sign in.
+    const includePrivate = rand() < 0.4;
+    users.push(
+      `(${-i}, ${q(login)}, ${q(name)}, ${q(`https://github.com/identicons/${login}.png`)}, 'seed', ${now}, ${includePrivate ? 1 : 0})`,
+    );
 
     // Long tail: a few prolific shippers, most people modest.
     const scale = 2 + Math.pow(rand(), 3) * 140;
-    const publicShare = rand();
+    // Without private repos, every counted PR is public.
+    const publicShare = includePrivate ? rand() : 1;
     const months = Array.from({ length: 12 }, (_, m) => {
       if (m > month) return { total: 0, external: 0, publicTotal: 0, publicExternal: 0 };
       const total = Math.max(0, Math.round(scale * (0.4 + rand() * 1.2)));
@@ -81,7 +86,10 @@ async function main() {
   }
 
   for (let i = 0; i < count; i += 100) {
-    await sql(id, `INSERT INTO users (id, login, name, avatar_url, access_token, created_at) VALUES ${users.slice(i, i + 100).join(",")}`);
+    await sql(
+      id,
+      `INSERT INTO users (id, login, name, avatar_url, access_token, created_at, include_private) VALUES ${users.slice(i, i + 100).join(",")}`,
+    );
     await sql(
       id,
       `INSERT INTO stats (user_id, year, total, external, public_total, public_external, months, updated_at) VALUES ${stats.slice(i, i + 100).join(",")}`,

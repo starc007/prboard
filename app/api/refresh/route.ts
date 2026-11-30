@@ -22,7 +22,7 @@ export async function POST() {
     const token = await decryptToken(user.access_token).catch(() => {
       throw new GitHubError(401, "Stored token is unreadable");
     });
-    const stats = await fetchStats(token, user.login, [currentYear()]);
+    const stats = await fetchStats(token, user.login, [currentYear()], user.include_private === 1);
     await saveStats(user.id, stats);
     return NextResponse.json({ ok: true, updatedAt: Date.now() });
   } catch (err) {

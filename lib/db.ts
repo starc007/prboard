@@ -20,8 +20,18 @@ export type Visibility = "all" | "public" | "private";
 /** Counts for one visibility filter. */
 export type Counts = { total: number; external: number };
 
-/** `access_token` is encrypted; read it with decryptToken. */
-export type User = { id: number; login: string; name: string | null; avatar_url: string; access_token: string };
+/**
+ * `access_token` is encrypted; read it with decryptToken. `include_private` is
+ * 1 when the user opted in to counting private repos.
+ */
+export type User = {
+  id: number;
+  login: string;
+  name: string | null;
+  avatar_url: string;
+  access_token: string;
+  include_private: number;
+};
 
 export type BoardRow = Counts & {
   id: number;
@@ -45,22 +55,57 @@ const COLUMNS: Record<Visibility, Record<SortKey, string>> = {
   private: { total: "(s.total - s.public_total)", external: "(s.external - s.public_external)" },
 };
 
+/** Who is ranked under each filter. Public ranks everyone; All and Private only rank people who opted in. */
+const WHO: Record<Visibility, string> = {
+  public: "1 = 1",
+  all: "u.include_private = 1",
+  private: "u.include_private = 1",
+};
+
 export function pickCounts(m: MonthStat, visibility: Visibility): Counts {
   if (visibility === "public") return { total: m.publicTotal, external: m.publicExternal };
   if (visibility === "private") return { total: m.total - m.publicTotal, external: m.external - m.publicExternal };
   return { total: m.total, external: m.external };
 }
 
-export async function upsertUser(gh: GitHubUser, token: string) {
+/**
+ * Saves the GitHub user and token. Private repos turn on only when the user
+ * asked for them and the token can read them, and turn off when the token
+ * can't (access revoked on GitHub). Otherwise the earlier choice stays.
+ */
+export async function upsertUser(
+  gh: GitHubUser,
+  token: string,
+  { wantsPrivate, canReadPrivate }: { wantsPrivate: boolean; canReadPrivate: boolean },
+) {
   const db = await getDB();
-  await db
-    .prepare(
-      `INSERT INTO users (id, login, name, avatar_url, access_token, created_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-       ON CONFLICT(id) DO UPDATE SET login = ?2, name = ?3, avatar_url = ?4, access_token = ?5`,
-    )
-    .bind(gh.id, gh.login, gh.name, gh.avatar_url, await encryptToken(token), Date.now())
-    .run();
+  const optIn = wantsPrivate && canReadPrivate ? 1 : 0;
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO users (id, login, name, avatar_url, access_token, created_at, include_private)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+         ON CONFLICT(id) DO UPDATE SET
+           login = ?2, name = ?3, avatar_url = ?4, access_token = ?5,
+           include_private = CASE WHEN ?8 = 0 THEN 0 WHEN ?7 = 1 THEN 1 ELSE include_private END`,
+      )
+      .bind(gh.id, gh.login, gh.name, gh.avatar_url, await encryptToken(token), Date.now(), optIn, canReadPrivate ? 1 : 0),
+    // A changed choice needs a fresh count, so skip the refresh cooldown.
+    db.prepare(`UPDATE stats SET updated_at = 0 WHERE user_id = ?1 AND ?2 = 1`).bind(gh.id, optIn),
+  ]);
+}
+
+/** Turns private repos off and drops the private counts on the next sync. */
+export async function excludePrivate(userId: number) {
+  const db = await getDB();
+  await db.batch([
+    db.prepare(`UPDATE users SET include_private = 0 WHERE id = ?1`).bind(userId),
+    db
+      .prepare(
+        `UPDATE stats SET total = public_total, external = public_external, updated_at = 0 WHERE user_id = ?1`,
+      )
+      .bind(userId),
+  ]);
 }
 
 export async function saveStats(userId: number, stats: YearStat[]) {
@@ -88,7 +133,7 @@ export async function getBoard(year: number, sort: SortKey, visibility: Visibili
     .prepare(
       `SELECT u.id, u.login, u.name, u.avatar_url, ${cols.total} AS total, ${cols.external} AS external
        FROM stats s JOIN users u ON u.id = s.user_id
-       WHERE s.year = ?1
+       WHERE s.year = ?1 AND ${WHO[visibility]}
        ORDER BY ${cols[sort]} DESC, ${cols[other]} DESC, u.login ASC
        LIMIT ?2`,
     )
@@ -102,21 +147,25 @@ export async function getBoard(year: number, sort: SortKey, visibility: Visibili
   });
 }
 
+/** Your counts and rank under a filter. Null rank when the filter doesn't rank you (private not shared). */
 export async function getMyStats(
-  userId: number,
+  user: User,
   year: number,
   sort: SortKey,
   visibility: Visibility,
 ): Promise<MyStats | null> {
   const db = await getDB();
   const col = COLUMNS[visibility][sort];
+  const col2 = col.replaceAll("s.", "s2.");
+  const who2 = WHO[visibility].replaceAll("u.", "u2.");
   const row = await db
     .prepare(
       `SELECT s.months, s.updated_at,
-         (SELECT COUNT(*) + 1 FROM stats s2 WHERE s2.year = s.year AND ${col.replaceAll("s.", "s2.")} > ${col}) AS rank
+         (SELECT COUNT(*) + 1 FROM stats s2 JOIN users u2 ON u2.id = s2.user_id
+          WHERE s2.year = s.year AND ${who2} AND ${col2} > ${col}) AS rank
        FROM stats s WHERE s.user_id = ?1 AND s.year = ?2`,
     )
-    .bind(userId, year)
+    .bind(user.id, year)
     .first<{ months: string; updated_at: number; rank: number }>();
   if (!row) return null;
 
@@ -138,9 +187,13 @@ export async function getMyStats(
   };
 }
 
-export async function getUserCount(year: number) {
+/** Developers ranked under a filter. */
+export async function getUserCount(year: number, visibility: Visibility) {
   const db = await getDB();
-  const row = await db.prepare(`SELECT COUNT(*) AS n FROM stats WHERE year = ?1`).bind(year).first<{ n: number }>();
+  const row = await db
+    .prepare(`SELECT COUNT(*) AS n FROM stats s JOIN users u ON u.id = s.user_id WHERE s.year = ?1 AND ${WHO[visibility]}`)
+    .bind(year)
+    .first<{ n: number }>();
   return row?.n ?? 0;
 }
 
