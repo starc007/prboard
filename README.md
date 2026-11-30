@@ -45,4 +45,5 @@ The D1 database is created on first deploy.
 
 - `bun run dev`: dev server with local D1
 - `bun run check`: Worker types and typecheck
+- `bun run seed [count]`: add fake developers to the local database (default 500, needs `bun run dev`). `--clear` removes them. They use negative ids, so real users are never touched.
 - `bun run deploy`: build and deploy to Workers

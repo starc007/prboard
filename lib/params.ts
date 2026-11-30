@@ -5,7 +5,10 @@ export function currentYear() {
   return new Date().getUTCFullYear();
 }
 
-const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+/** Most rows the board loads. The list is virtualized, so this is a payload limit, not a render one. */
+export const BOARD_LIMIT = 1000;
+
+const first =(value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
 export function parseSort(value: string | string[] | undefined): SortKey {
   return first(value) === "external" ? "external" : "total";

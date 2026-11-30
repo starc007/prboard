@@ -1,5 +1,6 @@
 import { encryptToken } from "@/lib/crypto";
 import type { GitHubUser } from "@/lib/github";
+import { BOARD_LIMIT } from "@/lib/params";
 import { getDB } from "@/lib/schema";
 
 /** Raw counts from GitHub. Private = total - public. */
@@ -78,7 +79,7 @@ export async function saveStats(userId: number, stats: YearStat[]) {
   );
 }
 
-/** Top 100 for a year. Ties share a rank (1, 2, 2, 4). */
+/** Top BOARD_LIMIT for a year. Ties share a rank (1, 2, 2, 4). */
 export async function getBoard(year: number, sort: SortKey, visibility: Visibility): Promise<BoardRow[]> {
   const db = await getDB();
   const cols = COLUMNS[visibility];
@@ -89,9 +90,9 @@ export async function getBoard(year: number, sort: SortKey, visibility: Visibili
        FROM stats s JOIN users u ON u.id = s.user_id
        WHERE s.year = ?1
        ORDER BY ${cols[sort]} DESC, ${cols[other]} DESC, u.login ASC
-       LIMIT 100`,
+       LIMIT ?2`,
     )
-    .bind(year)
+    .bind(year, BOARD_LIMIT)
     .all<Omit<BoardRow, "rank">>();
 
   let rank = 0;
