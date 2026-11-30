@@ -37,7 +37,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
         <section className="flex flex-col gap-2">
           <h1 className="text-2xl font-medium tracking-tight text-balance">Who shipped the most PRs in {year}?</h1>
           <p className="text-sm text-muted-foreground">
-            Merged pull requests in public repos.{" "}
+            Merged pull requests in public and private repos.{" "}
             {count > 0 && `${formatCount(count)} ${count === 1 ? "developer" : "developers"} on the board.`}
           </p>
           {!user && (
@@ -62,7 +62,8 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
       </main>
 
       <footer className="pb-8 text-xs text-muted-foreground">
-        Counts public PRs merged in {year}. Yours update when you visit.
+        Counts PRs merged in {year}, public and private. Only counts are stored, never repo names or code.
+        Yours update when you visit.
       </footer>
     </div>
   );

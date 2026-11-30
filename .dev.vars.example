@@ -1,2 +1,4 @@
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
+# openssl rand -base64 32
+TOKEN_KEY=

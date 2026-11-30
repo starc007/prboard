@@ -16,6 +16,7 @@ export default defineConfig({
       DB: bindings.d1({ name: "prboard" }),
       GITHUB_CLIENT_ID: bindings.secret(),
       GITHUB_CLIENT_SECRET: bindings.secret(),
+      TOKEN_KEY: bindings.secret(),
     },
   }),
 });

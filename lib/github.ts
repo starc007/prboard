@@ -9,8 +9,9 @@ export function authorizeUrl(clientId: string, redirectUri: string, state: strin
   url.searchParams.set("client_id", clientId);
   url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set("state", state);
-  // No scope: the token can only read public data.
-  url.searchParams.set("scope", "");
+  // `repo` is the only OAuth scope that lets search see private PRs. GitHub has no
+  // read-only version of it, so the token is encrypted at rest (lib/crypto.ts).
+  url.searchParams.set("scope", "repo");
   return url.toString();
 }
 

@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
   login TEXT NOT NULL,
   name TEXT,
   avatar_url TEXT NOT NULL,
-  access_token TEXT NOT NULL,       -- no-scope token: public data only
+  access_token TEXT NOT NULL,       -- AES-GCM encrypted `repo` scope token
   created_at INTEGER NOT NULL
 );
 

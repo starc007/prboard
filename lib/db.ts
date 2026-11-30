@@ -1,3 +1,4 @@
+import { encryptToken } from "@/lib/crypto";
 import type { GitHubUser } from "@/lib/github";
 import { getDB } from "@/lib/schema";
 
@@ -5,6 +6,7 @@ export type MonthStat = { total: number; external: number };
 export type YearStat = { year: number; total: number; external: number; months: MonthStat[] };
 export type SortKey = "total" | "external";
 
+/** `access_token` is encrypted; read it with decryptToken. */
 export type User = { id: number; login: string; name: string | null; avatar_url: string; access_token: string };
 
 export type BoardRow = {
@@ -34,7 +36,7 @@ export async function upsertUser(gh: GitHubUser, token: string) {
        VALUES (?1, ?2, ?3, ?4, ?5, ?6)
        ON CONFLICT(id) DO UPDATE SET login = ?2, name = ?3, avatar_url = ?4, access_token = ?5`,
     )
-    .bind(gh.id, gh.login, gh.name, gh.avatar_url, token, Date.now())
+    .bind(gh.id, gh.login, gh.name, gh.avatar_url, await encryptToken(token), Date.now())
     .run();
 }
 

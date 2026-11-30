@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { decryptToken } from "@/lib/crypto";
 import { getLastSync, saveStats } from "@/lib/db";
 import { GitHubError, fetchStats } from "@/lib/github";
 import { getCurrentUser } from "@/lib/session";
@@ -17,7 +18,11 @@ export async function POST() {
   }
 
   try {
-    const stats = await fetchStats(user.access_token, user.login, [currentYear()]);
+    // A token that no longer decrypts (key rotated) needs a fresh login, same as a revoked one.
+    const token = await decryptToken(user.access_token).catch(() => {
+      throw new GitHubError(401, "Stored token is unreadable");
+    });
+    const stats = await fetchStats(token, user.login, [currentYear()]);
     await saveStats(user.id, stats);
     return NextResponse.json({ ok: true, updatedAt: Date.now() });
   } catch (err) {
